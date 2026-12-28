@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: mypy
+      - run: pytest tests/unit
+      - run: shellcheck scripts/*.sh
+
+  integration:
+    name: integration on MariaDB ${{ matrix.mariadb }} (primary + replica, TLS)
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        mariadb: ["10.11", "11.4", "11.8"]
+    env:
+      # Throwaway credentials for the CI containers only.
+      VDB_PASSWORD: ci-app-pw
+      DB_ROOT_PASSWORD: ci-root-pw
+      VDB_HOST: 127.0.0.1
+      VDB_PORT: "3306"
+      VDB_REPLICA_HOST: 127.0.0.1
+      VDB_REPLICA_PORT: "3307"
+      VDB_USER: app
+      VDB_DATABASE: appdb
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start TLS-only primary + GTID replica (MariaDB ${{ matrix.mariadb }})
+        run: |
+          scripts/gen-certs.sh certs
+          scripts/start-mariadb.sh "${{ matrix.mariadb }}"
+          echo "VDB_SSL_CA=$PWD/certs/ca.pem" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -e ".[dev]"
+      - run: alembic upgrade head
+      - run: pytest -m integration -v
+      - name: Serve and probe /health
+        run: |
+          uvicorn vdb_notes.api:app --port 8000 &
+          for _ in $(seq 30); do curl -fsS http://127.0.0.1:8000/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/health | grep -q '"tls":"TLSv1'
+      - name: Server logs
+        if: failure()
+        run: docker logs primary; docker logs replica
+
+
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf gitleaks.tar.gz gitleaks
+      - run: ./gitleaks git --no-banner --redact -v .
+
+  policy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Forbidden strings
+        run: |
+          if git grep -nIiE 'REDACTED' -- ':!.github/workflows/ci.yml'; then
+            echo "::error::forbidden string found"; exit 1
+          fi
