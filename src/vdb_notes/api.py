@@ -1,7 +1,5 @@
 """FastAPI app: notes CRUD + search, and a health endpoint."""
 
-from __future__ import annotations
-
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Annotated

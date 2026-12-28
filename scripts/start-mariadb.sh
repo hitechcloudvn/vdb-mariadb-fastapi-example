@@ -48,7 +48,11 @@ wait_healthy replica
 sql primary "CREATE USER IF NOT EXISTS 'repl'@'%' IDENTIFIED BY '$DB_ROOT_PASSWORD' REQUIRE SSL;
              GRANT REPLICATION SLAVE ON *.* TO 'repl'@'%';
              ALTER USER 'app'@'%' REQUIRE SSL;"
+# Both servers ran the same image init (which the primary binlogged, e.g. CREATE USER app),
+# so start replicating from the primary's current position instead of from the beginning.
+pos=$(docker exec -e MYSQL_PWD="$DB_ROOT_PASSWORD" primary mariadb -uroot -N -B -e "SELECT @@gtid_binlog_pos")
 sql replica "STOP SLAVE;
+             SET GLOBAL gtid_slave_pos = '$pos';
              CHANGE MASTER TO MASTER_HOST='primary', MASTER_USER='repl', MASTER_PASSWORD='$DB_ROOT_PASSWORD',
                MASTER_SSL=1, MASTER_SSL_CA='/certs/ca.pem', MASTER_SSL_VERIFY_SERVER_CERT=1,
                MASTER_USE_GTID=slave_pos, MASTER_CONNECT_RETRY=2;
