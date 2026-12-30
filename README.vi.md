@@ -1,11 +1,26 @@
-> [English](README.md) | **Tiếng Việt**
+<p align="center"><img src="docs/presentation/images/banner-vi.png" alt="API ghi chú FastAPI trên vDB MariaDB: SQLAlchemy 2 async, TLS có kiểm tra và tự định tuyến tới read replica trong một API ghi chú nhỏ"></p>
 
-# vdb-mariadb-fastapi-example
+# API ghi chú FastAPI trên vDB MariaDB
 
-[![CI](https://github.com/hitechcloudvn/vdb-mariadb-fastapi-example/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-fastapi-example/actions/workflows/ci.yml)
+[English](README.md) · **Tiếng Việt**
 
-API ghi chú bằng FastAPI trên [vDB MariaDB](https://hitechcloud.vn/vdb-mariadb/), dùng
-**SQLAlchemy 2 async** (`aiomysql`) và **Alembic**:
+Ví dụ cho lập trình viên Python chạy FastAPI trên HiTechCloud vDB MariaDB. Mã dùng SQLAlchemy 2 async với `aiomysql` và Alembic, gửi lệnh đọc tới replica, lệnh ghi tới primary, và tìm kiếm văn bản tiếng Việt. Bạn có thể chép `db.py` và `settings.py` sang dự án của mình, hoặc chạy cả API trên máy. Cần Python 3.11 trở lên và Docker.
+
+> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB Foundation hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
+
+**Showcase**: [tính năng, luồng xử lý, thành phần](docs/presentation/SHOWCASE.vi.md) · **Bài giới thiệu**: [PowerPoint](docs/presentation/vdb-mariadb-fastapi-example-vi.pptx), [PDF](docs/presentation/vdb-mariadb-fastapi-example-vi.pdf)
+
+<p align="center"><img src="docs/presentation/images/features-vi.png" alt="Ví dụ này minh hoạ điều gì: TLS có kiểm tra; Định tuyến tới replica; Pool tự hồi phục; Tìm toàn văn tiếng Việt; Migration bằng Alembic; Test trên máy chủ thật"></p>
+
+<p align="center">
+<img src="docs/presentation/images/shot-docs.png" width="98%" alt="Các route trong trang tài liệu của FastAPI, chạy trên máy">
+</p>
+
+## Cách hoạt động
+
+<p align="center"><img src="docs/presentation/images/flow-vi.png" alt="Nhận request → Chọn engine → Truy vấn qua TLS → Đọc lại"></p>
+
+## Chi tiết phần database
 
 * **TLS có kiểm tra**: `ssl.SSLContext` chỉ tin CA của vDB và kiểm tra tên máy chủ.
 * **Định tuyến tới read replica**: `RoutingSession` gửi lệnh đọc tới `VDB_REPLICA_HOST`, lệnh ghi tới
@@ -14,12 +29,6 @@ API ghi chú bằng FastAPI trên [vDB MariaDB](https://hitechcloud.vn/vdb-maria
 * **Giữ pool khoẻ**: `pool_pre_ping`, `pool_recycle` và timeout kết nối để pool tự hồi phục sau failover.
 * **Tìm kiếm toàn văn tiếng Việt** với `utf8mb4_uca1400_vietnamese_ai_ci`, `GET /health`, kiểm tra dữ
   liệu bằng Pydantic v2.
-
-> Dự án độc lập của HiTechCloud. Không phải sản phẩm chính thức của, và không được MariaDB Foundation
-> hay MariaDB plc bảo trợ. MariaDB là nhãn hiệu của MariaDB plc / MariaDB Foundation.
-
-CI chạy ruff, `mypy --strict` và unit test, sau đó migration Alembic và integration test trên **primary
-chỉ nhận TLS + read replica GTID với MariaDB 10.11, 11.4 và 11.8** (các bản LTS vDB MariaDB cung cấp).
 
 ## Chạy nhanh
 
@@ -86,6 +95,17 @@ Muốn tìm hoàn toàn không dấu, dùng `utf8mb4_uca1400_ai_ci` cho cột đ
 * [vdb-mariadb-vector-rag-vi](https://github.com/hitechcloudvn/vdb-mariadb-vector-rag-vi): RAG tiếng Việt trên MariaDB Vector
 * Công cụ AI chính thức của MariaDB (MCP và plugin cho agent): [mariadb/ai-plugins](https://github.com/mariadb/ai-plugins)
 
+## CI
+
+[![CI](https://github.com/hitechcloudvn/vdb-mariadb-fastapi-example/actions/workflows/ci.yml/badge.svg)](https://github.com/hitechcloudvn/vdb-mariadb-fastapi-example/actions/workflows/ci.yml)
+
+CI chạy ruff, `mypy --strict` và unit test, sau đó migration Alembic và integration test trên **primary
+chỉ nhận TLS + read replica GTID với MariaDB 10.11, 11.4 và 11.8** (các bản LTS vDB MariaDB cung cấp).
+
 ## Giấy phép
 
 [Apache-2.0](LICENSE) © 2026 HiTechCloud
+
+## Tài liệu dự án
+
+[Giấy phép](LICENSE) · [Chính sách bảo mật](SECURITY.md) · [Đóng góp](CONTRIBUTING.md) · [Quy tắc ứng xử](CODE_OF_CONDUCT.md) · [Hỗ trợ](SUPPORT.md) · [Nhật ký thay đổi](CHANGELOG.md)
